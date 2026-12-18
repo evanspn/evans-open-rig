@@ -1,0 +1,14 @@
+# Heartbeat for the oversight monitor. The monitor registers it on its first start (see
+# agents/monitor/guidance/role.md); you can also register it yourself:
+#   rig watchdog register --policy periodic-reminder --spec <spec library>/oversight/heartbeat.yaml \
+#     --target-session oversight-monitor@oversight --interval-seconds 1800 --registered-by <you>
+# target.session must match the monitor's real session name (`rig ps --nodes`); edit it if you renamed the rig or seat.
+target:
+  session: oversight-monitor@oversight
+message: >-
+  Oversight heartbeat. Finish your current action first. Take ONE pull pass
+  over the project rigs (every rig except kernel): rig parked --rig <rig>,
+  rig usage top, rig health --instance. Look for loops, drift and token burn,
+  and confirm any suspect from its queue rows or a short transcript tail before
+  acting. Ping the owning orchestrator with the pattern and the evidence. If you
+  find nothing, say nothing and stop.
