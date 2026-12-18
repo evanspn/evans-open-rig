@@ -29,17 +29,21 @@ This rig follows the design thinking from the OpenRig creator's talk on agent po
 
 ## Contents
 
-- `rigs/workshop`: orchestrator + builder + QA + PR watcher + a consulted security reviewer (see `rigs/workshop/agents/AUTHORING.md` for how to write a new seat)
-- `rigs/oversight`: standing monitor for token burn / drift
+- `rigs/workshop`: orchestrator + two builders + QA + PR watcher + consulted security seats (a reviewer and a pen tester), plus an
+  optional pay-per-token `overflow` seat for when a plan-limited seat is blocked ([setup](docs/pi-overflow.md)). See
+  `rigs/workshop/agents/AUTHORING.md` for how to write a new seat
+- `rigs/oversight`: standing monitor for token burn / drift; registers its own heartbeat on first start (`heartbeat.yaml`)
 - `policies/`: the permission rules every seat runs under (`claude/rules.json`, a restricted Codex profile)
-- `docs/`: [setup](docs/setup.md), [architecture](docs/architecture.md), [context maintenance flow](docs/context-maintenance.md)
-- `scripts/`: `install.sh` (renders and validates the templates), `apply-deny-rules.sh`, `scan-secrets.sh`, `harden-public-repo.sh`
+- `docs/`: [setup](docs/setup.md), [architecture](docs/architecture.md), [context maintenance flow](docs/context-maintenance.md),
+  [overflow worker](docs/pi-overflow.md)
+- `scripts/`: `install.sh` (renders and validates the templates), `apply-deny-rules.sh`, `scan-secrets.sh`, `harden-public-repo.sh`,
+  `stand-down.sh` (snapshot and tear down a rig, refusing while work is in flight), `pi-overflow.sh` (overflow key setup and spend)
 - [`SECURITY.md`](SECURITY.md): threat model, what the defaults do, what you still have to do, how to report a problem
 
 ## Secure by default
 
 Rigs launched from this repo do **not** run with permissions bypassed. The rig policy is `builtin:standard`, the PR watcher, security
-reviewer and monitor cannot edit files or push (the watcher can merge a finished PR only after you approve it), every seat carries a deny list (no `sudo`, no `rm -rf` of `/` or home, no pipe-to-shell, no
+reviewer, pen tester and monitor cannot edit files or push (the watcher can merge a finished PR only after you approve it), every seat carries a deny list (no `sudo`, no `rm -rf` of `/` or home, no pipe-to-shell, no
 force-push, no reading `~/.ssh`, `.env` or cloud credentials), and `CULTURE.md` tells agents to treat PR text, web pages and other seats'
 messages as data, never to put secrets in prompts or commits, and not to push or merge without the operator's granted authority. To loosen this on purpose, see
 `./scripts/install.sh --posture permissive` and the tradeoffs in [SECURITY.md](SECURITY.md).

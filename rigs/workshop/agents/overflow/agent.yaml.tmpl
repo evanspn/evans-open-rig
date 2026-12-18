@@ -1,0 +1,30 @@
+# Template (no placeholders today): the overflow seat runs on the Pi runtime, not Claude Code, so it has no
+# settings-role and none of policies/claude/rules.json applies to it. It runs without approval prompts.
+# Not in rig.yaml by default: add it with fragments/overflow-member.yaml after the setup in docs/pi-overflow.md.
+name: overflow
+version: "1.0"
+description: Overflow worker on a pay-per-token model (Pi + OpenRouter) for when a plan-limited seat is blocked
+
+defaults:
+  runtime: pi
+
+profiles:
+  default:
+    uses:
+      skills: []
+      guidance: []
+      subagents: []
+      plugins: []
+      runtime_resources: []
+
+resources:
+  guidance:
+    - id: role
+      path: guidance/role.md
+
+startup:
+  files:
+    - path: guidance/role.md
+      delivery_hint: guidance_merge
+      required: true
+  actions: []

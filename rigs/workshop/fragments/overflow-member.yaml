@@ -1,0 +1,11 @@
+# Optional: add the pay-per-token overflow worker to a RUNNING workshop rig (see docs/pi-overflow.md).
+# From the installed spec directory (<spec library>/workshop):
+#   scripts/pi-overflow.sh seed implementation-overflow@<rig>   # from this repo, first, once
+#   rig add <rig-id> implementation fragments/overflow-member.yaml --rig-root .
+# The model is one config value; any OpenRouter model id with tool calling works.
+id: overflow
+agent_ref: "local:agents/overflow"
+runtime: pi
+model: openrouter/moonshotai/kimi-k2.7-code
+profile: default
+cwd: "."

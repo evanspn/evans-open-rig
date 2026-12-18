@@ -18,11 +18,12 @@ public issue for a vulnerability. If you find a committed secret, report it the 
 | **Over-broad tokens** | The `gh` login or an API key can do far more than the work needs, so one mistake or injection reaches everything. | Seats do not receive tokens from the template. Deny rules block `gh auth token`, `gh secret`, `gh repo delete/edit` and force-pushes. | Use a fine-grained, short-lived token limited to the repos and scopes in play. Do not run agents as an admin on repos you cannot afford to lose. |
 | **Public-repo exposure** | A private project is made public, a public repo takes outside PRs, history contains a secret or a personal path. | `scripts/harden-public-repo.sh` (collaborators-only PRs, no force-push or deletion on the default branch, wiki and projects off, Dependabot, secret scanning, private vulnerability reporting). `CULTURE.md` requires the history scan before publishing. | Run the script on every new public repo and read its output (secret scanning and push protection must say `enabled`). |
 | **Acting outside the repo** | An agent edits dotfiles, system paths, other repos or a remote host because a task seemed to need it. | Deny rules cover credentials, shell startup files, `/etc`, `/usr`, launch agents and git hooks; `CULTURE.md` says to work only in the launch project and to ask. | Run seats in a dedicated project directory (ideally a container or VM) and use Claude Code's sandbox where your version supports it. |
-| **Unattended escalation** | An overnight run bypasses every prompt and does something irreversible. | The default posture is `builtin:standard`; `builtin:yolo` (every permission bypassed) is never installed. The `permissive` posture widens only local, reversible work, not push, merge or publish. | Choose `--posture permissive` deliberately and only for work you would be comfortable returning to a bad morning of. |
+| **Unattended escalation** | An overnight run bypasses every prompt and does something irreversible. | The default posture is `builtin:standard`; `builtin:yolo` (every permission bypassed) is never installed. The optional overflow seat is the one exception to prompting: it is opt-in, not in the default rig, and documented below. The `permissive` posture widens only local, reversible work, not push, merge or publish. | Choose `--posture permissive` deliberately and only for work you would be comfortable returning to a bad morning of. |
 
 ## What the defaults are
 
-- **Rig policy:** `builtin:standard` for the rig, `builtin:locked` for the PR watcher, the security reviewer and the oversight monitor.
+- **Rig policy:** `builtin:standard` for the rig, `builtin:locked` for the PR watcher, the security reviewer, the pen tester and the
+  oversight monitor.
   OpenRig only *records* these postures; the harness enforces. The real controls are the next items.
 - **Claude Code permission rules:** `scripts/install.sh` composes, per role, a `claude_settings_fragment` from
   [`policies/claude/rules.json`](policies/claude/rules.json): one shared **deny list** (privilege escalation, `rm -rf` of `/` or home,
@@ -33,9 +34,15 @@ public issue for a vulnerability. If you find a committed secret, report it the 
   allow-listed asks. **Merging a PR asks in the standard posture** (the watcher's `gh pr merge` is allowed only in permissive).
   Every role also denies editing the controls that constrain it: `.claude/**`, `~/.claude/**`, `.mcp.json`, `.git/**`,
   `~/.openrig/**`, any `CULTURE.md` and `scripts/hooks/**`, and denies `rig queue resolve` (it records a human decision).
-- **Orchestrator and builder** are agents shipped with OpenRig, so their settings cannot carry the fragment. Run
+- **Orchestrator and builders** are agents shipped with OpenRig, so their settings cannot carry the fragment. Run
   `scripts/apply-deny-rules.sh <project>` once per project: it merges the same deny list into `<project>/.claude/settings.json`,
   which every seat launched in that project reads. Commit that file.
+- **Pen tester:** read-only (`review` role) and scoped by its queue row: it tests only software the operator owns, prefers a local
+  build or sandbox, and every active probe it runs asks you first. Approve probes against live targets deliberately.
+- **Overflow seat (optional, not in the default rig):** runs on the Pi runtime with **no approval prompts and none of these Claude
+  Code rules**, and sends everything it reads to a third-party model provider through OpenRouter. Its only guards are the culture's
+  data-class rule, small rows, the key's OpenRouter spend limit and whatever sandbox you run it in. Read
+  [docs/pi-overflow.md](docs/pi-overflow.md) before adding it; never point it at secrets or private data.
 - **Codex seats:** none are in these templates. If you add one, give it a named profile and select it with `codex_config_profile`
   (see [`policies/codex/restricted.config.toml`](policies/codex/restricted.config.toml)); do not rely on the Claude rules for it.
 

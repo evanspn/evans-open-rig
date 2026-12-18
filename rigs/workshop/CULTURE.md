@@ -1,7 +1,8 @@
 # Workshop Culture
 
-A small team: one orchestrator, one builder, one QA, a PR watcher and a consulted
-security reviewer.
+A small team: one orchestrator, two builders, one QA, a PR watcher, and two
+consulted security specialists (a reviewer and a pen tester). An optional
+pay-per-token `overflow` seat can be added when a plan-limited seat is blocked.
 
 - The orchestrator turns the operator's request into small work packets,
   hands them to the builder through the queue, and closes work with evidence.
@@ -72,6 +73,11 @@ moves personal or financial data, changes what a model prompt can see, or
 installs on a remote box. They return APPROVE, APPROVE WITH CHANGES, or BLOCK
 on the row. Skip them for ordinary UI and logic changes.
 
+The pen tester is consulted the same way, on request: hand it a row naming the
+target and the rules of engagement (what is in scope, what is not). It tests
+only software the operator owns, prefers a local build or sandbox, and returns
+ranked findings; the builder fixes and the pen tester retests.
+
 ## Shipping
 
 Shipping follows the authority the operator has granted in writing. Without
@@ -98,3 +104,36 @@ turns off wiki and projects, and enables Dependabot and private vulnerability
 reporting; secret scanning and push protection must read `enabled`. Before
 publishing, run `scripts/scan-secrets.sh` (tree and ALL git history), check for
 personal data and images, and report the commands used.
+
+## Overflow worker (pay-per-token, optional)
+
+The `overflow` seat (the Pi runtime on OpenRouter) exists for one situation: a
+plan-limited seat (for example a Codex or Claude seat past its weekly limit)
+cannot take more work, and the work should not wait. It is not in the default
+rig; the operator adds it after the one-time setup in `docs/pi-overflow.md`.
+
+**Orchestrator rule.** When a seat is blocked by a plan limit, or the operator
+says so, hand that row to `overflow` as a queue row that states: the outcome,
+where the code lives, the check that proves it, and what to leave alone. Keep
+rows small and self-contained; the worker has no memory of earlier work.
+Prefer sending overflow the mechanical, well-specified rows; keep design
+decisions and risky changes on the stronger seats, or wait for the limit.
+
+**What overflow can see.** The seat runs with no approval prompts (it can run any
+command as the operator, and none of this template's Claude Code deny rules apply
+to it) and everything it reads is sent to a third-party model provider through
+OpenRouter. So every row to it states a data class: `public/scratch` is fine; a
+private repo needs the operator's explicit OK written in the row; never route
+secrets, financial or health data, personal identifiers, or any project the
+operator marks private to it.
+
+**Overflow must not:** push, merge, publish or send anything outward unless the
+row says so and the operator's written authority allows it; create public repos;
+handle, print or copy secrets (including the key file under `~/.openrig/secrets/`);
+change shared configuration; take work larger than its row. The security floor
+above applies to it like every seat.
+
+**Cost.** The key behind it should carry a hard spend limit set in OpenRouter;
+that limit is the only guard (Pi has no budget setting). Check spend with
+`scripts/pi-overflow.sh usage`. When the limit is hit the seat simply stops
+getting answers; report it rather than raising the limit unasked.

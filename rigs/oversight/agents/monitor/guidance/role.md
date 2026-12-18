@@ -43,3 +43,23 @@ pass, then stop:
   repeated, stop and tell the human.
 - Do not `rig capture` in a loop. One capture per suspect per pass.
 - Keep every message to one or two lines: seat, pattern, evidence, ask.
+
+## First start: register your own heartbeat
+
+You only wake on a schedule or a flag, so on your first start register one
+heartbeat for yourself, once. First check `rig watchdog list` and skip this if
+a job for your session already exists:
+
+    rig watchdog register --policy periodic-reminder \
+      --spec <spec library>/oversight/heartbeat.yaml \
+      --target-session <your-session-name> \
+      --interval-seconds 1800 \
+      --registered-by <your-session-name>
+
+`<spec library>` is where `scripts/install.sh` put this rig (default
+`~/.openrig/specs`; `OPENRIG_SPEC_DIR` if the operator set it). Your session
+name is in `rig whoami --json`. `rig watchdog` is not on your allow list, so this
+asks the operator once; that is expected. If the spec's `target.session` differs
+from your real session name, do not edit the spec (you cannot, and should not):
+tell the operator the two names so they can fix it, and register nothing until
+they do. After that, do nothing until the heartbeat arrives.
